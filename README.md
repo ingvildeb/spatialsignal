@@ -49,19 +49,39 @@ Current capabilities include:
   [`atlaslevels`](https://github.com/ingvildeb/atlaslevels);
 - Parquet tables, NIfTI or NumPy maps, JSON metadata sidecars, and visual QC.
 
+### Target-grid boundary handling (v0.2.2)
+
+Regional quantification retains valid native objects that land outside a
+slightly smaller annotation grid and reports them as `out_of_bounds`, rather
+than treating them as invalid native detections. Explicit remapping and
+centroid voxelization can use `allow_out_of_bounds=True` for this target-grid
+accounting. Native input validation and the public default remain strict;
+nonfinite coordinates are never permitted. Voxelization reports rejected
+target points through its standard kept/dropped counts and never clips them
+onto an image edge. The reference transformer also permits finite overflow
+when mapping native objects onto the fixed registration sampling grid before
+applying the registration transforms.
+Reference count maps preserve the reference transform's original-input,
+out-of-grid, and nonfinite counts in their standard `processing.summary`,
+alongside voxelization's kept/dropped counts. Workflow callers do not need to
+invent separate accounting sidecars or modify the map's scientific metadata.
+The raw region-assignment writer also clears any inherited source `artifact_id`:
+the derived report is not the upstream object artifact. This does not generate
+IDs, introduce mandatory lineage, or change existing source metadata.
+
 ## Installation
 
 `spatialsignal` requires Python 3.10 or newer. Install the tagged release
 directly from GitHub:
 
 ```bash
-python -m pip install "spatialsignal @ git+https://github.com/ingvildeb/spatialsignal.git@v0.2.1"
+python -m pip install "spatialsignal @ git+https://github.com/ingvildeb/spatialsignal.git@v0.2.2"
 ```
 
 Install the registration extra when transforming point clouds with AtlasSpace:
 
 ```bash
-python -m pip install "spatialsignal[registration] @ git+https://github.com/ingvildeb/spatialsignal.git@v0.2.1"
+python -m pip install "spatialsignal[registration] @ git+https://github.com/ingvildeb/spatialsignal.git@v0.2.2"
 ```
 
 For local development:

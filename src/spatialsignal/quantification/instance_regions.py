@@ -110,8 +110,12 @@ def remap_pointcloud_dataset_to_space(
     source_coordinate_prefix: str = "source",
     source_name: str | None = None,
     parameters: dict[str, Any] | None = None,
+    allow_out_of_bounds: bool = False,
 ) -> PointCloudDataset:
-    """Remap a point-cloud dataset into another compatible subject grid."""
+    """Remap grids, optionally retaining finite target overflow for accounting.
+
+    The native dataset is always validated with strict bounds first.
+    """
 
     dataset.validate_spatial_points()
     remapped_points = remap_objects_to_space(
@@ -155,7 +159,7 @@ def remap_pointcloud_dataset_to_space(
         points=remapped_points,
         metadata=remapped_metadata,
     )
-    remapped_dataset.validate_spatial_points()
+    remapped_dataset.validate_spatial_points(allow_out_of_bounds=allow_out_of_bounds)
     return remapped_dataset
 
 

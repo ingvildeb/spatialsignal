@@ -57,13 +57,32 @@ class PointCloudDataset:
         _validate_required_columns(self.points)
         self.validate_spatial_points()
 
-    def validate_spatial_points(self) -> None:
-        """Validate the spatial coordinate contract for any point-based dataset."""
+    def validate_spatial_points(self, *, allow_out_of_bounds: bool = False) -> None:
+        """Validate coordinates; explicitly permit finite target-grid overflow.
+
+        Native inputs remain bounded by default. Remapping/voxelization consumers
+        may preserve finite out-of-grid points for rejection/assignment accounting.
+        """
 
         _validate_spatial_coordinate_columns(self.points, self.space)
         _validate_axis_metadata(self.space)
         _validate_indexing(self.space)
-        _validate_point_bounds(self.points, self.space)
+        coordinate_columns = list(self.space.axis_labels)
+        floating_columns = [f"{axis}_float" for axis in self.space.axis_labels]
+        if all(column in self.points for column in floating_columns):
+            coordinate_columns.extend(floating_columns)
+        for axis in coordinate_columns:
+            values = self.points[axis].to_numpy(copy=False)
+            if not values.size:
+                continue
+            try:
+                finite = np.issubdtype(values.dtype, np.integer) or np.isfinite(values).all()
+            except TypeError as exc:
+                raise ValueError(f"Point coordinates must be numeric: {axis}") from exc
+            if not finite:
+                raise ValueError(f"Point coordinate column {axis!r} contains non-finite values")
+        if not allow_out_of_bounds:
+            _validate_point_bounds(self.points, self.space)
 
     def summary(self) -> dict[str, Any]:
         """Return a compact dataset summary useful for QC and inspection."""

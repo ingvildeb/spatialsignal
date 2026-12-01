@@ -85,6 +85,7 @@ def quantify_objects_by_region(
     remapped_objects = remap_pointcloud_dataset_to_space(
         objects,
         annotation.space,
+        allow_out_of_bounds=True,
     )
     assigned_objects = assign_objects_to_regions(
         remapped_objects.points,

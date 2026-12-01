@@ -156,6 +156,7 @@ def transform_pointcloud_to_reference_space(
         copy_source_coordinates=True,
         source_coordinate_prefix="native",
         source_name=_source_name(dataset),
+        allow_out_of_bounds=True,
     )
     for axis in ("x", "y", "z"):
         native_float = f"native_{axis}_float"

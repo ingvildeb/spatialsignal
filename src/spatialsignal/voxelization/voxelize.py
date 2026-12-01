@@ -33,11 +33,12 @@ def voxelize_point_centroids_to_count_map(
     subject_name: str | None = None,
     source_name: str | None = None,
     processing_parameters: dict[str, Any] | None = None,
+    allow_out_of_bounds: bool = False,
 ) -> VoxelMap:
     """Aggregate centroid points into a target voxel grid as counts."""
 
     _validate_centroid_pointcloud(dataset)
-    dataset.validate_spatial_points()
+    dataset.validate_spatial_points(allow_out_of_bounds=allow_out_of_bounds)
     xyz_zero_based = pointcloud_to_zero_based_xyz(dataset)
     mapped_xyz = map_indices_between_grids(xyz_zero_based, dataset.space, target_space)
     kept_xyz, keep_mask = filter_in_bounds_target_indices(mapped_xyz, target_space)
@@ -72,6 +73,20 @@ def voxelize_point_centroids_to_count_map(
         ),
     )
 
+    # Preserve scientific rejection accounting when voxelizing the accepted
+    # output of the standard reference transformer. These summary fields are
+    # owned here, not added independently by project/workflow callers.
+    upstream = dataset.metadata.processing
+    if upstream is not None and upstream.stage == "transform_pointcloud_to_reference_space":
+        counts = upstream.summary or {}
+        for source_key, output_key in (
+            ("input_points", "reference_input_objects"),
+            ("out_of_bounds_points", "reference_out_of_bounds_objects"),
+            ("non_finite_points", "reference_non_finite_objects"),
+        ):
+            if source_key in counts:
+                metadata.processing.summary[output_key] = counts[source_key]
+
     return VoxelMap(
         subject_name=subject_name or dataset.subject_name,
         data=grid,
@@ -86,6 +101,7 @@ def voxelize_to_space(
     subject_name: str | None = None,
     source_name: str | None = None,
     processing_parameters: dict[str, Any] | None = None,
+    allow_out_of_bounds: bool = False,
 ) -> VoxelMap:
     """Voxelize a point-based dataset into a target space."""
 
@@ -102,6 +118,7 @@ def voxelize_to_space(
             subject_name=subject_name,
             source_name=source_name,
             processing_parameters=processing_parameters,
+            allow_out_of_bounds=allow_out_of_bounds,
         )
 
     raise NotImplementedError(

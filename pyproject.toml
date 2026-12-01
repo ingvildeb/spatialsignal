@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "spatialsignal"
-version = "0.2.1"
+version = "0.2.2"
 description = "Spatial point-cloud and mapping toolkit for whole-brain segmented cells"
 readme = "README.md"
 requires-python = ">=3.10"

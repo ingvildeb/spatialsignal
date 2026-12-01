@@ -382,6 +382,7 @@ def save_instance_region_quantification_outputs(
     )
     assigned_metadata = replace(
         metadata,
+        artifact_id=None,
         representation=DataRepresentation(
             kind="point_cloud",
             representation_type="objects_with_region_ids",

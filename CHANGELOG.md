@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.2.2] - 2026-12-01
+
+### Fixed
+
+- Regional assignment retains valid native objects that remap outside the
+  annotation grid and reports them as out of bounds rather than rejecting the
+  entire dataset. Native coordinate validation remains strict.
+- Remapping and centroid voxelization expose explicit, opt-in
+  `allow_out_of_bounds` handling. Nonfinite coordinates remain invalid, and
+  out-of-grid objects are never clipped onto the image boundary.
+- Reference transformation permits finite overflow on the intermediate fixed
+  registration grid before applying the point transforms.
+- Reference count-map summaries preserve the original transform input,
+  out-of-grid, and nonfinite counts alongside voxelization accounting.
+- New region-assignment metadata does not inherit the source `artifact_id`.
+  Automatic identity generation and mandatory lineage remain out of scope.
+
+### Compatibility
+
+- The atomic regional CSV format, in-grid background inclusion, one-object
+  count weights, and unmodulated map semantics are unchanged. Compatible
+  existing reports/maps need no regeneration or metadata migration.
+
 ## [0.2.1] - 2026-11-13
 
 ### Added
