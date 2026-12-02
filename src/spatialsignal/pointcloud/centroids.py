@@ -32,6 +32,21 @@ POINTCLOUD_OPTIONAL_COLUMNS = [
 POINTCLOUD_COLUMNS = POINTCLOUD_REQUIRED_COLUMNS + POINTCLOUD_OPTIONAL_COLUMNS
 
 
+def _empty_pointcloud() -> pd.DataFrame:
+    """Match nonempty extraction types so empty slices concatenate safely."""
+    return pd.DataFrame(
+        {
+            column: pd.Series(
+                dtype=np.int64
+                if column in POINTCLOUD_REQUIRED_COLUMNS or column == "area_px"
+                else np.float64
+            )
+            for column in POINTCLOUD_COLUMNS
+        },
+        columns=POINTCLOUD_COLUMNS,
+    )
+
+
 def matlab_round(value: float) -> int:
     """Round positive values the way MATLAB does for centroid coordinates.
 
@@ -77,7 +92,7 @@ def extract_centroids_from_mask(
         ),
     )
     if len(props["label"]) == 0:
-        return pd.DataFrame(columns=POINTCLOUD_COLUMNS)
+        return _empty_pointcloud()
 
     offset = coordinate_offset(indexing)
     x_float = np.asarray(props["centroid-1"], dtype=np.float64)
@@ -176,8 +191,8 @@ def extract_centroids_from_mask_stack(
     ]
 
     if not pointcloud_tables:
-        return pd.DataFrame(columns=POINTCLOUD_COLUMNS)
+        return _empty_pointcloud()
 
     pointcloud = pd.concat(pointcloud_tables, ignore_index=True)
-    pointcloud["detection_id"] = np.arange(1, len(pointcloud) + 1, dtype=int)
+    pointcloud["detection_id"] = np.arange(1, len(pointcloud) + 1, dtype=np.int64)
     return pointcloud[POINTCLOUD_COLUMNS]

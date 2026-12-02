@@ -71,17 +71,22 @@ IDs, introduce mandatory lineage, or change existing source metadata.
 
 ## Installation
 
+Version 0.2.3 fixes centroid extraction for stacks containing empty mask slices.
+Empty slices retain the canonical numeric table types without changing later
+slice coordinates. All-empty stacks are supported; coordinate validation remains
+strict. Existing completed datasets do not need regeneration.
+
 `spatialsignal` requires Python 3.10 or newer. Install the tagged release
 directly from GitHub:
 
 ```bash
-python -m pip install "spatialsignal @ git+https://github.com/ingvildeb/spatialsignal.git@v0.2.2"
+python -m pip install "spatialsignal @ git+https://github.com/ingvildeb/spatialsignal.git@v0.2.3"
 ```
 
 Install the registration extra when transforming point clouds with AtlasSpace:
 
 ```bash
-python -m pip install "spatialsignal[registration] @ git+https://github.com/ingvildeb/spatialsignal.git@v0.2.2"
+python -m pip install "spatialsignal[registration] @ git+https://github.com/ingvildeb/spatialsignal.git@v0.2.3"
 ```
 
 For local development:

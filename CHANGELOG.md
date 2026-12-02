@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.2.3] - 2026-12-02
+
+### Fixed
+
+- Centroid extraction returns explicitly typed empty tables. Combining empty
+  and nonempty mask slices no longer changes numeric coordinates or labels to
+  object dtype, which could fail subsequent point-cloud validation.
+- Empty stacks and stacks containing only empty masks retain the same numeric
+  column schema. Slice positions and nonempty extraction values are unchanged;
+  numeric/coordinate validation remains strict.
+- Regression tests cover serial/parallel extraction, empty slices at the
+  beginning/middle/end, zero-/one-based indexing, explicit slice starts, and
+  Parquet round trips for mixed and entirely empty masks.
+
+### Compatibility
+
+- Nonempty detection values, slice numbering, deduplication rules, and metadata
+  schemas are unchanged. Compatible completed outputs need no regeneration;
+  failed unpublished extractions can be rerun after installing this fix.
+
 ## [0.2.2] - 2026-12-01
 
 ### Fixed
