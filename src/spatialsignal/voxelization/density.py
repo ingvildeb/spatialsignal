@@ -6,9 +6,10 @@ import numpy as np
 
 from spatialsignal.models import (
     DataRepresentation,
-    DatasetMetadata,
     ProcessingProvenance,
     VoxelMap,
+    input_references,
+    new_dataset_metadata,
 )
 
 
@@ -47,9 +48,8 @@ def count_map_to_density_map(count_map: VoxelMap) -> VoxelMap:
 
     voxel_volume_mm3 = float(np.prod(resolution_um) / 1_000_000_000.0)
     density = count_map.data.astype(np.float32) / np.float32(voxel_volume_mm3)
-    metadata = DatasetMetadata(
-        schema_name="spatialsignal.dataset_metadata",
-        schema_version="0.1.0",
+    metadata = new_dataset_metadata(
+        inputs=input_references(source_count_map=count_map.metadata),
         space=count_map.space,
         representation=DataRepresentation(
             kind="voxel_map",

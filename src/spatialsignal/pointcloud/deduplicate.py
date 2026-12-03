@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 import pandas as pd
@@ -10,6 +10,7 @@ from scipy.spatial import cKDTree
 
 from spatialsignal.models.datasets import _validate_required_columns
 from spatialsignal.models.metadata import SpaceDefinition
+from spatialsignal.models.identity import new_artifact_id
 
 
 EDGE_COLUMNS = [
@@ -54,6 +55,7 @@ class DeduplicationResult:
     edges: pd.DataFrame
     membership: pd.DataFrame
     objects: pd.DataFrame
+    artifact_id: str = field(default_factory=new_artifact_id, compare=False)
 
 
 def summarize_deduplication_result(

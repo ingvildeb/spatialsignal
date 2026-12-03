@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.0] - 2026-12-03
+
+- Explicit identity allocation for newly created dataset results, with fresh
+  schema-0.2 metadata and optional direct-input references. Derived operations
+  do not inherit source identities or ancestry; readers and generic serializers
+  remain non-mutating and no-lineage datasets remain supported.
+- Deduplication results, region-assignment metadata, and voxel maps preserve one
+  identity across repeated exports. Colocalized populations and their required
+  evidence share one identity; the auxiliary evidence schema becomes 0.2.0 with
+  optional identity/input fields. No existing data are migrated automatically.
+- Scientific calculations and atomic regional CSV/table formats are unchanged.
+
 ## [0.2.3] - 2026-12-02
 
 ### Fixed

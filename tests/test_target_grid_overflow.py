@@ -88,5 +88,5 @@ def test_raw_assignment_writer_does_not_inherit_source_artifact_identity(tmp_pat
         result.assigned_objects, result.region_summary, result.remapped_objects.metadata,
         tmp_path, source_name="S1_objects.parquet", write_qc=False,
     )
-    assert DatasetMetadata.from_json(paths.assigned_objects_json).artifact_id is None
+    assert DatasetMetadata.from_json(paths.assigned_objects_json).artifact_id not in {None, "source-objects"}
     assert objects.metadata.artifact_id == "source-objects"

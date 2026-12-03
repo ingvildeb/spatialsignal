@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import replace
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
 from spatialsignal.models import PointCloudDataset, ProcessingProvenance, SpaceDefinition
+from spatialsignal.models import input_references, new_dataset_metadata
 
 from .hemispheres import HEMISPHERE_NAMES
 
@@ -140,9 +140,10 @@ def remap_pointcloud_dataset_to_space(
     if source_name is None and dataset.metadata.processing is not None:
         source_name = dataset.metadata.processing.source_name
 
-    remapped_metadata = replace(
-        dataset.metadata,
+    remapped_metadata = new_dataset_metadata(
         space=target_space,
+        representation=dataset.metadata.representation,
+        inputs=input_references(source_points=dataset.metadata),
         processing=ProcessingProvenance(
             stage="remap_objects_to_space",
             source_name=source_name,

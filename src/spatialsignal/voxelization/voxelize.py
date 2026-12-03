@@ -3,17 +3,19 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import Any, Sequence
 
 import numpy as np
 
 from spatialsignal.models import (
     DataRepresentation,
-    DatasetMetadata,
     PointCloudDataset,
     ProcessingProvenance,
     SpaceDefinition,
     VoxelMap,
+    ArtifactReference,
+    input_references,
+    new_dataset_metadata,
 )
 from spatialsignal.utils.images import read_2d_mask
 from .grids import (
@@ -34,6 +36,7 @@ def voxelize_point_centroids_to_count_map(
     source_name: str | None = None,
     processing_parameters: dict[str, Any] | None = None,
     allow_out_of_bounds: bool = False,
+    inputs: Sequence[ArtifactReference] | None = None,
 ) -> VoxelMap:
     """Aggregate centroid points into a target voxel grid as counts."""
 
@@ -50,9 +53,8 @@ def voxelize_point_centroids_to_count_map(
         "target_space_name": target_space.space_name,
     }
     parameters.update(processing_parameters or {})
-    metadata = DatasetMetadata(
-        schema_name="spatialsignal.dataset_metadata",
-        schema_version="0.1.0",
+    metadata = new_dataset_metadata(
+        inputs=input_references(source_points=dataset.metadata) if inputs is None else inputs,
         space=target_space,
         representation=DataRepresentation(
             kind="voxel_map",
@@ -102,6 +104,7 @@ def voxelize_to_space(
     source_name: str | None = None,
     processing_parameters: dict[str, Any] | None = None,
     allow_out_of_bounds: bool = False,
+    inputs: Sequence[ArtifactReference] | None = None,
 ) -> VoxelMap:
     """Voxelize a point-based dataset into a target space."""
 
@@ -119,6 +122,7 @@ def voxelize_to_space(
             source_name=source_name,
             processing_parameters=processing_parameters,
             allow_out_of_bounds=allow_out_of_bounds,
+            inputs=inputs,
         )
 
     raise NotImplementedError(
@@ -173,9 +177,7 @@ def _accumulate_signal_masks_to_fraction_map(
     denominator_grid = compute_native_voxel_denominator_grid(source_space, target_space)
     fraction_grid = build_fraction_map_from_counts(numerator_grid, denominator_grid)
 
-    metadata = DatasetMetadata(
-        schema_name="spatialsignal.dataset_metadata",
-        schema_version="0.1.0",
+    metadata = new_dataset_metadata(
         space=target_space,
         representation=DataRepresentation(
             kind="voxel_map",

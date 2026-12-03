@@ -158,3 +158,5 @@ def test_build_signal_points_from_masks_writes_parquet_and_space_json(tmp_path: 
     assert metadata["representation"]["kind"] == "point_cloud"
     assert metadata["representation"]["representation_type"] == "signal_points"
     assert metadata["space"]["indexing"] == "zero_based"
+    assert metadata["schema_version"] == "0.2.0"
+    assert metadata["artifact_id"]

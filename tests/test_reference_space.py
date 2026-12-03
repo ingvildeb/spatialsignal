@@ -127,9 +127,14 @@ def test_reference_transform_classifies_bounds_and_preserves_columns(
         lambda source, registration_dir, *, chunk_size: transformed,
     )
 
-    result = transform_pointcloud_to_reference_space(
-        _dataset(), registration_dir, chunk_size=2
-    )
+    source = _dataset()
+    source.metadata.artifact_id = "native-objects"
+    result = transform_pointcloud_to_reference_space(source, registration_dir, chunk_size=2)
+    assert result.dataset.metadata.artifact_id not in {None, source.metadata.artifact_id}
+    assert [(ref.role, ref.artifact_id) for ref in result.dataset.metadata.processing.inputs] == [
+        ("source_objects", "native-objects")
+    ]
+    assert source.metadata.artifact_id == "native-objects"
 
     assert result.input_count == 4
     assert result.transformed_count == 4

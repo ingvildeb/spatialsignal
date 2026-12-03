@@ -65,13 +65,17 @@ Reference count maps preserve the reference transform's original-input,
 out-of-grid, and nonfinite counts in their standard `processing.summary`,
 alongside voxelization's kept/dropped counts. Workflow callers do not need to
 invent separate accounting sidecars or modify the map's scientific metadata.
-The raw region-assignment writer also clears any inherited source `artifact_id`:
-the derived report is not the upstream object artifact. This does not generate
-IDs, introduce mandatory lineage, or change existing source metadata.
+Version 0.3.0 creates fresh IDs for new logical results
+and records optional references to identified inputs. It never inherits a
+source's ID, adopts historical data on read/save, or requires upstream IDs.
+Repeated exports of an identified result preserve its ID. The optional
+[metadata contract](docs/metadata_v0.2_contract.md) and
+[identity lifecycle](docs/metadata_identity_writing_plan.md) describe the APIs
+and compatibility rules. Existing datasets require no metadata migration.
 
 ## Installation
 
-Version 0.2.3 fixes centroid extraction for stacks containing empty mask slices.
+Version 0.3.0 includes the v0.2.3 fix for stacks containing empty mask slices.
 Empty slices retain the canonical numeric table types without changing later
 slice coordinates. All-empty stacks are supported; coordinate validation remains
 strict. Existing completed datasets do not need regeneration.
@@ -80,13 +84,13 @@ strict. Existing completed datasets do not need regeneration.
 directly from GitHub:
 
 ```bash
-python -m pip install "spatialsignal @ git+https://github.com/ingvildeb/spatialsignal.git@v0.2.3"
+python -m pip install "spatialsignal @ git+https://github.com/ingvildeb/spatialsignal.git@v0.3.0"
 ```
 
 Install the registration extra when transforming point clouds with AtlasSpace:
 
 ```bash
-python -m pip install "spatialsignal[registration] @ git+https://github.com/ingvildeb/spatialsignal.git@v0.2.3"
+python -m pip install "spatialsignal[registration] @ git+https://github.com/ingvildeb/spatialsignal.git@v0.3.0"
 ```
 
 For local development:

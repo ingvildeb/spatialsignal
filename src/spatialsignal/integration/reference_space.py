@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -14,7 +14,10 @@ from spatialsignal.integration.registration import (
     load_atlasspace_registration_folder,
     load_nifti_space,
 )
-from spatialsignal.models import PointCloudDataset, ProcessingProvenance, SpaceDefinition
+from spatialsignal.models import (
+    PointCloudDataset, ProcessingProvenance, SpaceDefinition,
+    input_references, new_dataset_metadata,
+)
 from spatialsignal.quantification import remap_pointcloud_dataset_to_space
 
 
@@ -230,9 +233,10 @@ def transform_pointcloud_to_reference_space(
         "chunk_size": chunk_size,
         "modulation": "none",
     }
-    metadata = replace(
-        dataset.metadata,
+    metadata = new_dataset_metadata(
         space=moving_space,
+        representation=dataset.metadata.representation,
+        inputs=input_references(source_objects=dataset.metadata),
         processing=ProcessingProvenance(
             stage="transform_pointcloud_to_reference_space",
             source_name=_source_name(dataset),

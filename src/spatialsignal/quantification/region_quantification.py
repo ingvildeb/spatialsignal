@@ -9,7 +9,10 @@ import numpy as np
 import pandas as pd
 
 from spatialsignal.integration.registration import LabelVolume
-from spatialsignal.models import PointCloudDataset
+from spatialsignal.models import (
+    PointCloudDataset, DatasetMetadata, ProcessingProvenance, DataRepresentation,
+    input_references, new_dataset_metadata,
+)
 
 from .atlas_regions import enrich_region_summary_with_atlas
 from .hemispheres import HEMISPHERE_NAMES, validate_hemisphere_volume
@@ -32,6 +35,7 @@ class RegionQuantificationResult:
     region_summary: pd.DataFrame
     summary_csv: Path | None = None
     qc_png: Path | None = None
+    assigned_metadata: DatasetMetadata | None = None
 
 
 def quantify_objects_by_region(
@@ -135,6 +139,12 @@ def quantify_objects_by_region(
         assigned_objects=assigned_objects,
         region_summary=region_summary,
         summary_csv=summary_csv,
+        assigned_metadata=new_dataset_metadata(
+            space=remapped_objects.space,
+            representation=DataRepresentation("point_cloud", "objects_with_region_ids"),
+            processing=ProcessingProvenance(stage="assign_objects_to_regions"),
+            inputs=input_references(source_objects=objects.metadata),
+        ),
     )
     if qc_png is not None:
         from .qc import write_region_quantification_qc

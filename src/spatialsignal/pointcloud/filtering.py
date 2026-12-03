@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-from copy import deepcopy
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 import operator
 from typing import Any, Literal, Sequence
 
@@ -14,6 +13,8 @@ from spatialsignal.models import (
     DataRepresentation,
     PointCloudDataset,
     ProcessingProvenance,
+    new_dataset_metadata,
+    input_references,
 )
 
 
@@ -342,8 +343,9 @@ def filter_detections_by_morphology(
         population: str,
         representation_type: str,
     ) -> PointCloudDataset:
-        metadata = replace(
-            deepcopy(dataset.metadata),
+        metadata = new_dataset_metadata(
+            space=dataset.space,
+            inputs=input_references(source_pointcloud=dataset.metadata),
             representation=DataRepresentation(
                 kind="point_cloud",
                 representation_type=representation_type,

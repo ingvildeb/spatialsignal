@@ -6,9 +6,11 @@ This document defines the metadata contract supported by SpatialSignal's model
 layer for dataset metadata schema `0.2.0`. It does not make lineage mandatory
 and does not require data producers to use a particular segmentation,
 registration, or workflow package. Release 0.2.1 reads and round-trips the
-optional fields; established dataset writers continue to emit their existing
-no-lineage metadata until automatic identity generation is implemented as a
-separate change.
+optional fields. Release v0.3.0 writes identities for new
+logical results; versions through v0.2.3 do not generate them routinely.
+
+The identity-writing lifecycle, implementation status, and acceptance tests are
+tracked in [Dataset identity writing](metadata_identity_writing_plan.md).
 
 The contract adds two optional concepts:
 
@@ -42,7 +44,8 @@ use UUIDs, but readers must not attach semantics to the identifier format.
 
 Identity rules:
 
-1. A newly materialized dataset receives a new `artifact_id`.
+1. A newly created logical result receives a new `artifact_id`, before export
+   when the API returns an identified result object.
 2. A recomputed or replaced dataset receives a new `artifact_id`, even when it
    is written to the same paths.
 3. Copying, moving, or renaming a complete artifact set preserves its
@@ -53,6 +56,11 @@ Identity rules:
    shape, and domain-specific integrity remain separate validation concerns.
 
 `artifact_id` is optional. Reading or using a dataset must not require it.
+
+Identity allocation is explicit through `new_dataset_metadata`, not a side
+effect of `DatasetMetadata` construction, reading, validation, `to_dict`, or
+`to_json`. Re-saving an identified result in one or several formats preserves
+its ID. Saving a no-ID input through a generic serializer does not adopt it.
 
 ## Processing input references
 
@@ -222,7 +230,7 @@ as inert historical metadata rather than deleting information.
 
 ## Writer requirements
 
-Once v0.2 writing is implemented, SpatialSignal writers should:
+SpatialSignal v0.3.0 follows these rules:
 
 1. assign a new `artifact_id` to every newly materialized logical dataset;
 2. assign a new ID to every derived dataset instead of inheriting its source's
@@ -232,6 +240,35 @@ Once v0.2 writing is implemented, SpatialSignal writers should:
 4. accept omitted input references without error, including when producing a
    new identified artifact from an upstream artifact with no identity; and
 5. never write filesystem modification timestamps as lineage.
+
+Standard direct roles include `source_pointcloud` (deduplication/filtering),
+`source_points` (generic remapping/voxelization), `source_objects` (regional
+assignment/reference transformation and composite workflow maps), and
+`source_count_map` (density conversion). Input roles describe the operation's
+actual consumed datasets, not inherited ancestors. A composite operation may
+explicitly name its persisted source objects instead of exposing temporary
+coordinate-remapped datasets as upstream artifacts. External producer IDs
+remain optional and deferred; these roles do not create a new metadata
+contract for Cellpose or AtlasSpace.
+
+## Colocalization population and evidence
+
+A materialized colocalized population and its required detection-match/object-
+relationship evidence form one logical artifact set. The population's
+`spatialsignal.dataset_metadata` sidecar owns the ID. Its direct roles are
+`channel_a_objects`, `channel_b_objects`, and the available
+`channel_a_detections`/`channel_b_detections` references captured during matching.
+The auxiliary `spatialsignal.colocalization` schema `0.2.0` adds optional
+top-level `artifact_id` and `processing.inputs` using the same reference shape
+as dataset metadata. It repeats the population ID when linked, never creates
+an evidence-to-population self-reference, and never needs a second identity.
+Other evidence fields and table layouts are unchanged. Schema-0.1 evidence
+remains usable as no lineage; it is not rewritten on read.
+
+For standalone matching without a materialized population, the evidence
+sidecar may contain input references without an `artifact_id`. Linking it is
+explicit via the writer's `population` argument. Existing callers need not
+materialize a population or provide lineage to save matching evidence.
 
 ## Migration boundaries
 

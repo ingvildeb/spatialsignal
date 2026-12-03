@@ -19,6 +19,8 @@ from spatialsignal.models import (
     ProcessingProvenance,
     SpaceDefinition,
     VoxelMap,
+    input_references,
+    new_dataset_metadata,
 )
 from spatialsignal.voxelization.nifti import build_nifti_ras_affine
 
@@ -210,8 +212,10 @@ def save_deduplication_outputs(
         parameters=parameters,
         summary=summarize_deduplication_result(dataset.points, result),
     )
-    objects_metadata = replace(
-        dataset.metadata,
+    objects_metadata = new_dataset_metadata(
+        space=dataset.space,
+        artifact_id=result.artifact_id,
+        inputs=input_references(source_pointcloud=dataset.metadata),
         representation=DataRepresentation(
             kind="point_cloud",
             representation_type="cleaned_objects",
@@ -248,9 +252,19 @@ def save_colocalization_outputs(
     output_stem: str | None = None,
     write_qc: bool = True,
     marker_radius_px: int = 2,
+    population: PointCloudDataset | None = None,
 ) -> ColocalizationOutputPaths:
     """Save detection matches, object relationships, provenance, and QC."""
 
+    if population is not None:
+        if population.subject_name != dataset_a.subject_name:
+            raise ValueError("colocalized population subject differs from evidence")
+        if (population.metadata.processing is None
+                or population.metadata.processing.stage != "collapse_colocalized_object_components"):
+            raise ValueError("population must be a materialized colocalization result")
+        for key, expected in (("channel_a", channel_a_name), ("channel_b", channel_b_name)):
+            if (population.metadata.processing.parameters or {}).get(key) != expected:
+                raise ValueError(f"population {key} differs from evidence")
     if output_stem is None:
         output_stem = make_subject_output_stem(dataset_a.subject_name)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -266,10 +280,6 @@ def save_colocalization_outputs(
     )
     qc_images_dir = out_dir / "qc_images" if write_qc else None
 
-    result.matches.to_parquet(matches_table, index=False)
-    if relationships_table is not None and object_relationships is not None:
-        object_relationships.relationships.to_parquet(relationships_table, index=False)
-
     relationship_summary: dict[str, int] = {}
     if object_relationships is not None and not object_relationships.relationships.empty:
         relationship_summary = {
@@ -280,7 +290,7 @@ def save_colocalization_outputs(
         }
     metadata = {
         "schema_name": "spatialsignal.colocalization",
-        "schema_version": "0.1.0",
+        "schema_version": "0.2.0",
         "subject_name": dataset_a.subject_name,
         "space": dataset_a.space.to_dict(),
         "channels": {
@@ -305,6 +315,33 @@ def save_colocalization_outputs(
             },
         },
     }
+    references = input_references(
+        channel_a_detections=dataset_a.metadata, channel_b_detections=dataset_b.metadata,
+    )
+    # The computed evidence may already identify its consumed detections. Never
+    # silently relabel those matches as having come from different datasets.
+    references.extend(result.inputs)
+    if population is not None:
+        if population.metadata.artifact_id is not None:
+            metadata["artifact_id"] = population.metadata.artifact_id
+        references.extend(population.metadata.processing.inputs or ())
+    if references:
+        by_role = {}
+        for reference in references:
+            existing = by_role.get(reference.role)
+            if existing is not None and (
+                existing.artifact_id != reference.artifact_id
+                or (existing.schema_name is not None and reference.schema_name is not None
+                    and existing.schema_name != reference.schema_name)
+            ):
+                raise ValueError(f"conflicting colocalization input role: {reference.role}")
+            # Human-readable names do not participate in identity comparison.
+            if existing is None or existing.schema_name is None:
+                by_role[reference.role] = reference
+        metadata["processing"]["inputs"] = [reference.to_dict() for reference in by_role.values()]
+    result.matches.to_parquet(matches_table, index=False)
+    if relationships_table is not None and object_relationships is not None:
+        object_relationships.relationships.to_parquet(relationships_table, index=False)
     with metadata_path.open("w", encoding="utf-8") as handle:
         json.dump(metadata, handle, indent=2)
         handle.write("\n")
@@ -351,6 +388,7 @@ def save_instance_region_quantification_outputs(
     output_stem: str | None = None,
     annotation: LabelVolume | None = None,
     write_qc: bool = True,
+    assigned_metadata: DatasetMetadata | None = None,
 ) -> InstanceRegionQuantificationOutputPaths:
     """Save region-assigned objects, regional summaries, and visual QC."""
 
@@ -380,15 +418,23 @@ def save_instance_region_quantification_outputs(
             ),
         },
     )
-    assigned_metadata = replace(
-        metadata,
-        artifact_id=None,
-        representation=DataRepresentation(
-            kind="point_cloud",
-            representation_type="objects_with_region_ids",
-        ),
-        processing=processing_metadata,
-    )
+    if assigned_metadata is None:
+        # Legacy table-only callers first assemble their logical output here.
+        assigned_metadata = new_dataset_metadata(
+            space=metadata.space,
+            representation=DataRepresentation("point_cloud", "objects_with_region_ids"),
+            processing=processing_metadata,
+            inputs=input_references(source_objects=metadata),
+        )
+    else:
+        if assigned_metadata.representation.representation_type != "objects_with_region_ids":
+            raise ValueError("assigned_metadata must describe region-assigned objects")
+        if assigned_metadata.space.to_dict() != metadata.space.to_dict():
+            raise ValueError("assigned_metadata space differs from assigned objects")
+        processing_metadata.inputs = (
+            assigned_metadata.processing.inputs if assigned_metadata.processing else None
+        )
+        assigned_metadata = replace(assigned_metadata, processing=processing_metadata)
 
     assigned_objects.to_parquet(assigned_objects_table, index=False)
     assigned_metadata.to_json(assigned_objects_json)

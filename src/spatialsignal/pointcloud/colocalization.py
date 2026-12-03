@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
@@ -16,6 +16,9 @@ from spatialsignal.models import (
     PointCloudDataset,
     ProcessingProvenance,
     SpaceDefinition,
+    ArtifactReference,
+    input_references,
+    new_dataset_metadata,
 )
 
 
@@ -67,6 +70,7 @@ class ColocalizationResult:
 
     matches: pd.DataFrame
     plane_summary: pd.DataFrame
+    inputs: tuple[ArtifactReference, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -88,6 +92,7 @@ def collapse_colocalized_object_components(
     coordinate_rule: str = "component_mean_object_centroid",
     source_name: str | None = None,
     processing_parameters: dict[str, Any] | None = None,
+    evidence: ColocalizationResult | None = None,
 ) -> PointCloudDataset:
     """Collapse related channel objects into unique colocalized events."""
 
@@ -193,8 +198,10 @@ def collapse_colocalized_object_components(
         "coordinate_rule": coordinate_rule,
     }
     parameters.update(processing_parameters or {})
-    metadata = replace(
-        dataset_a.metadata,
+    metadata = new_dataset_metadata(
+        space=dataset_a.space,
+        inputs=[*input_references(channel_a_objects=dataset_a.metadata, channel_b_objects=dataset_b.metadata),
+                *(evidence.inputs if evidence is not None else ())],
         representation=DataRepresentation(
             kind="point_cloud", representation_type="cleaned_objects"
         ),
@@ -318,7 +325,10 @@ def match_colocalized_detections(
         else pd.DataFrame(columns=MATCH_COLUMNS)
     )
     plane_summary = pd.DataFrame(plane_rows, columns=PLANE_SUMMARY_COLUMNS)
-    return ColocalizationResult(matches=all_matches, plane_summary=plane_summary)
+    return ColocalizationResult(
+        matches=all_matches, plane_summary=plane_summary,
+        inputs=tuple(input_references(channel_a_detections=dataset_a.metadata, channel_b_detections=dataset_b.metadata)),
+    )
 
 
 def map_detection_matches_to_objects(

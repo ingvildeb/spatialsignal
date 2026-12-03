@@ -204,7 +204,7 @@ class ProcessingProvenance:
             summary=data.get("summary"),
             inputs=(
                 [ArtifactReference.from_dict(item) for item in data["inputs"]]
-                if "inputs" in data
+                if data.get("inputs") is not None
                 else None
             ),
         )

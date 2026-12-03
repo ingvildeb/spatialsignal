@@ -2,6 +2,13 @@
 
 ## Status
 
+Follow-up decision (2026-12-03): the audit below is a historical snapshot.
+Its recommendation to identify colocalization evidence separately has been
+superseded: a materialized population and required evidence share one artifact
+ID, owned by the population sidecar. See the current
+[metadata contract](metadata_v0.2_contract.md#colocalization-population-and-evidence).
+No audited files have been migrated as part of that implementation.
+
 This document records the read-only audit performed on 2026-11-13 before
 planning any metadata migration for Glia Mapping, Chandelier Cell,
 Triple-transgenic, and SING.

@@ -35,6 +35,16 @@ README.
 - Legacy MATLAB validation helpers
 - Project-level SING instance workflow using the reusable package APIs
 
+## Metadata identity in v0.3.0
+
+Optional v0.2 identity fields are supported by the metadata models. Explicit
+identity allocation for new logical results and direct-input references are
+implemented in v0.3.0. The scope,
+compatibility rules, and tests are recorded in
+[Dataset identity writing](metadata_identity_writing_plan.md). Producer-side
+IDs for registrations and segmentation sets remain a separate follow-up;
+historical data migration is optional and has not been performed.
+
 ## Next
 
 ### 1. Real-data validation and performance evaluation

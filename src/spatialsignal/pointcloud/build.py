@@ -9,6 +9,7 @@ import pandas as pd
 from spatialsignal.io.masks import find_mask_files
 from spatialsignal.io.outputs import make_subject_output_stem
 from spatialsignal.models.metadata import DatasetMetadata
+from spatialsignal.models.identity import new_dataset_metadata
 from spatialsignal.pointcloud._indexing import resolve_slice_start, validate_indexing
 from spatialsignal.pointcloud.centroids import extract_centroids_from_mask_stack
 from spatialsignal.pointcloud.signal_points import extract_signal_points_from_mask_stack
@@ -69,6 +70,7 @@ def build_pointcloud_from_masks(
         mask_files=mask_files,
         representation_type=representation_type,
     )
+    metadata = new_dataset_metadata(space=metadata.space, representation=metadata.representation)
     metadata.to_json(metadata_path)
     if show_progress:
         print(f"Wrote point-cloud table to {table_path}")
@@ -143,6 +145,7 @@ def build_signal_points_from_masks(
         mask_files=mask_files,
         representation_type="signal_points",
     )
+    metadata = new_dataset_metadata(space=metadata.space, representation=metadata.representation)
     metadata.to_json(metadata_path)
     if show_progress:
         print(f"Wrote signal-points table to {table_path}")
